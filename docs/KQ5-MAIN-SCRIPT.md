@@ -29,7 +29,7 @@ flag, not one write in it was seen.
 procedure (`proc0_29`) sets and clears a speaking flag (global 401) around the engine's audio
 call; its hands-off procedure (`proc0_2`) sets global 102. A write made by a procedure is
 recorded at every place the procedure is called, and a write that only happens when you hold X
-was taken as evidence that X is used in that room. On the store game 3,374 of 5,285 recorded
+was taken as evidence that X is used in that room. On the store game 3,374 of 5,281 recorded
 writes are the speaking flag. The results:
 
 - four false softlock items: the Wand (which USER had already ruled false in August), Mordack's
@@ -58,9 +58,24 @@ The played result was right, by accident: defect 2 hid defect 3.
   baker merely remarks on it. The writes themselves stay in the model as register changes:
   LSL2's hands-on procedure puts the game's status back to normal, and that is real.
 
+  It is derived from the game's code AS LOADED (`missability._build` keeps it on
+  `ir.bookkeeping`), before any lowering rewrites the sends it looks for. Derived later, as it
+  first was, it missed KQ5's battle hands-on -- found by an independent review of `ec07b9a`.
+
   What it finds: KQ5 `proc0_29` (g401), `proc0_2`/`proc0_3` (g102) and the battle's own hands-on;
   LSL2 `proc0_2` (g101 := 0); KQ4 `proc0_8`/`proc0_9` (g114, g189, g204); nothing in KQ6, LB2
   or GK1, whose speech and control go through methods that write no global.
+
+## What the rule does not cover (decided, USER 2026-12-03)
+
+- **Text.** A line DRAWN with the engine's display call is not covered, only one that is
+  spoken. KQ5's caption procedure `proc0_15` clears global 156 and six of its writes still
+  count as evidence, two under "holding the Tambourine" in room 2 -- where the Tambourine
+  really is used. On a text-only game the defect described here would come back.
+- **The hands-off half is kept.** Its only measured effect is on the sled-ride guard
+  (`rm32->rm33`), which without it would also demand one of fish / shoe / stick / leg of lamb
+  and one of shoe / stick / leg of lamb; nobody has judged those two clauses against the game.
+  It also means the Key's use on the inn's kitchen door (room 27) is not on record, as before.
 
 ## A rule that was tried and thrown away
 
@@ -76,10 +91,13 @@ catch the speaking flag, which its own procedure reads before changing the volum
 - Leaving the two flags out of the evidence, again with no code change, made the store game's
   analysis the played result.
 - With the code changed: the subtitled and store games give identical snapshots; against the
-  frozen KQ5 result the differences are the eat-the-pie finding counting 2 rooms instead of 1,
-  the synthetic death register moving from 401 to 402 (401 is a real global; the old number was
-  a collision the dark main script hid), and every later synthetic register moving by one.
-  19 softlock items, 31 guards placed, placements identical.
+  frozen KQ5 result the only differences are the synthetic death register moving from 401 to
+  402 (401 is a real global; the old number was a collision the dark main script hid) and
+  every later synthetic register moving by one. 19 softlock items, 31 guards placed,
+  placements identical.
+- The two "no code change" simulations above were run on the main checkout, which was on the
+  `sq5` branch, not on `main`, and patched `build_maps` alone. They chose the design; the
+  evidence that it is right is the gate on this branch.
 - LSL2 and KQ4: full before/after snapshots identical. KQ6, LB2, GK1: the rule removes nothing.
 
 `src/test_kq5_store_game.py` pins it: both versions of KQ5 through the whole analysis, equal on

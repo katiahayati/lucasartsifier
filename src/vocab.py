@@ -653,6 +653,11 @@ def bookkeeping_writes(ir):
     A DEATH procedure is not one of these even when it plays the death music: a call to it is
     already a death (`lower_death_procs`), and that is the reading it keeps.
 
+    ⛔ CALL IT ON THE IR AS LOADED. `missability._build` does, once, and keeps the answer on
+    `ir.bookkeeping`. The lowerings rewrite the very sends and calls this looks for, so on a
+    lowered IR it both misses procedures and would mistake a matched procedure's flag writes
+    for its bookkeeping.
+
     MEASURED 2026-12-02 by full before/after snapshots: LSL2 (`proc0_2` -> g101) and KQ4
     (`proc0_8`/`proc0_9` -> g114, g189, g204) identical; KQ6, LB2 and GK1 have no such procedure
     that writes a global, so nothing can move; the store KQ5 comes out as the played result."""

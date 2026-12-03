@@ -67,6 +67,10 @@ class IR:
         self.sel_num = {n: i for i, n in enumerate(self.selectors)}
         self.scripts = {s["number"]: Script(s) for s in d["scripts"]}
         _main_locals_are_globals(self.scripts.get(0))
+        # What the game's speech and control procedures write on their own account
+        # (`vocab.bookkeeping_writes`). Filled in by the model build from the IR AS LOADED,
+        # before any lowering rewrites it; None until then.
+        self.bookkeeping = None
 
     def script(self, n):
         return self.scripts.get(n)

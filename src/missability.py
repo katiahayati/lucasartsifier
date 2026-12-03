@@ -636,7 +636,11 @@ def use_writes(em):
     is only that saying a line or switching control is not an ITEM BEING USED."""
     cached = getattr(em, "_use_writes", None)
     if cached is None:
-        kept = vocab.bookkeeping_writes(em.ir)
+        kept = em.ir.bookkeeping          # derived in `_build`, from the IR as loaded
+        if kept is None:
+            raise RuntimeError("use_writes: this IR never went through missability._build, so its "
+                               "speech/control procedures were not read off the code as written; "
+                               "deriving them now, from a lowered IR, would miss some")
         cached = [r for r in em.handler_writes
                   if (r[2], r[3]) not in kept.get(r[1], ()) and (r[2], None) not in kept.get(r[1], ())]
         try:
@@ -10357,6 +10361,15 @@ def _build(cfg, ir_path):
     # clean one instead of freezing whatever contamination existed when it was built.
     vocab.BOOL_GLOBALS.clear()
     ir = I.load_ir(ir_path)
+    # READ OFF THE GAME'S CODE AS WRITTEN, before a single lowering below rewrites it. The
+    # derivation looks for the engine's own primitives in a procedure's body -- the audio call,
+    # the User's control switch -- and the lowerings replace exactly such things with assignments
+    # to synthetic registers: `(User canInput: 1)` becomes `(= g518 1)`. Derived afterwards (as
+    # this first was, from `build_maps`), KQ5's battle hands-on was no longer recognised and its
+    # main pair survived only because they happen to chain two messages in one send; and a
+    # matched procedure's flag-set calls, by then assignments too, would have been swept in as
+    # its "bookkeeping". Found by an independent review of ec07b9a.
+    ir.bookkeeping = vocab.bookkeeping_writes(ir)
     # DERIVE both of the old per-game constants; config is now only a fallback/override.
     # See vocab.derive_death / derive_debug -- the anchors are engine vocabulary (the Game
     # subclass's route to Restore/Restart/Quit, and the `^=` toggle a debug checkbox compiles to),
