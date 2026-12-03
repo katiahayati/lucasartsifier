@@ -263,8 +263,13 @@ MECHANISM_ROWS = {
     # verbatim: the commitment is sailing off.
     "Fishhook": {"analyze: need@rm67 sources=[90] frontier=rm44->rm113|rm45->rm113|"
                  "rm46->rm113|rm46->rm661|rm660->rm663",
-                 "register_strandings: reg456=1->[67]"},
-    "Shell": {"register_strandings: reg456=1->[46]"},
+                 "register_strandings: reg457=1->[67]"},
+    # ⭐ REGISTER NUMBERS RE-PINNED 2026-12-02, with the user's sign-off. Every synthetic register
+    # in this file moved up by ONE (449->450, 456->457, 485->486, 498->499, 565->566) and nothing
+    # else changed: the tool numbers them from one past the highest global the game references,
+    # KQ5's script 0 used to be unreadable (docs/KQ5-MAIN-SCRIPT.md), and the death register it
+    # made up was therefore 401 -- a real global, the speaking flag. It is 402 now.
+    "Shell": {"register_strandings: reg457=1->[46]"},
     "Harp": {"analyze: need@rm90 sources=[9] frontier=rm32->rm33",
              "analyze: need@rm92 sources=[9] frontier=rm32->rm33"},
     "Beeswax": {"analyze: need@rm44 sources=[24] frontier=rm32->rm33"},
@@ -279,12 +284,12 @@ MECHANISM_ROWS = {
         # (owner(25)==57) -- moveStone (Cassima's rescue) vs dieScumScript (30-60s pure timer
         # into proc0_26). The arms commit by ARMING SIBLINGS, so the delegated-fork matcher
         # reads the fork out of handoff[(henchCaught, 8)]: complementary-guarded armings, one
-        # unavoidable. The context is the fold's own residue conjunct: flag 96 (register 498)
+        # unavoidable. The context is the fold's own residue conjunct: flag 96 (register 499)
         # CLEAR -- with it set, the capture kills regardless of the locket (the second-capture
         # question, verdict pending).
         "ownedby_death_folds: {'dest': 57, 'need_room': 67, 'machine': 'henchCaught', "
         "'state': 8, 'pattern': 'state-fork', 'demand_group': [(25, 57)], "
-        "'context': {498: 0}}",
+        "'context': {499: 0}}",
     },
     "Iron_Bar": {"analyze: need@rm54 sources=[44] frontier=rm44->rm113|rm45->rm113|"
                  "rm46->rm113|rm46->rm661|rm660->rm663"},
@@ -320,11 +325,11 @@ MECHANISM_ROWS = {
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'context': {12: 85}}",
         # ✅ THE WINDOW, added 2026-08-16b by `window_closures`: the fold row above says the
         # bank is DEMANDED at the kidnap; this one says the only way to fill it shuts by
-        # itself. Two closers, both real -- flag 83 (reg 485) goes up as the chase ARMS, and
-        # rm6's `local0` (reg 565) when you LOSE the race and the throws answer "too late".
+        # itself. Two closers, both real -- flag 83 (reg 486) goes up as the chase ARMS, and
+        # rm6's `local0` (reg 566) when you LOSE the race and the throws answer "too late".
         "window_closures: {'pattern': 'window-closure', 'dest': 6, 'need_room': 86, "
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'producer_rooms': [6], "
-        "'closes_on': [(485, 1), (565, 1)], 'flip_rooms': [6]}",
+        "'closes_on': [(486, 1), (566, 1)], 'flip_rooms': [6]}",
         # ✅ THE MARKET, added 2026-08-17b with consumer-relative scarcity: any spend of the
         # lamb away from the eagle starves the rm42 fold, whose surviving arm demands
         # owner(19) == 34 and which sits past the roc where no lamb can be re-fetched
@@ -355,11 +360,11 @@ MECHANISM_ROWS = {
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'context': {12: 85}}",
         # ✅ THE WINDOW, added 2026-08-16b by `window_closures`: the fold row above says the
         # bank is DEMANDED at the kidnap; this one says the only way to fill it shuts by
-        # itself. Two closers, both real -- flag 83 (reg 485) goes up as the chase ARMS, and
-        # rm6's `local0` (reg 565) when you LOSE the race and the throws answer "too late".
+        # itself. Two closers, both real -- flag 83 (reg 486) goes up as the chase ARMS, and
+        # rm6's `local0` (reg 566) when you LOSE the race and the throws answer "too late".
         "window_closures: {'pattern': 'window-closure', 'dest': 6, 'need_room': 86, "
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'producer_rooms': [6], "
-        "'closes_on': [(485, 1), (565, 1)], 'flip_rooms': [6]}",
+        "'closes_on': [(486, 1), (566, 1)], 'flip_rooms': [6]}",
     },
     "Pie": {
         # RE-PINNED 2026-08-15 with the USER'S OK: the fold row is unchanged and this one is
@@ -411,11 +416,11 @@ MECHANISM_ROWS = {
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'context': {12: 85}}",
         # ✅ THE WINDOW, added 2026-08-16b by `window_closures`: the fold row above says the
         # bank is DEMANDED at the kidnap; this one says the only way to fill it shuts by
-        # itself. Two closers, both real -- flag 83 (reg 485) goes up as the chase ARMS, and
-        # rm6's `local0` (reg 565) when you LOSE the race and the throws answer "too late".
+        # itself. Two closers, both real -- flag 83 (reg 486) goes up as the chase ARMS, and
+        # rm6's `local0` (reg 566) when you LOSE the race and the throws answer "too late".
         "window_closures: {'pattern': 'window-closure', 'dest': 6, 'need_room': 86, "
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'producer_rooms': [6], "
-        "'closes_on': [(485, 1), (565, 1)], 'flip_rooms': [6]}",
+        "'closes_on': [(486, 1), (566, 1)], 'flip_rooms': [6]}",
     },
     "Stick": {
         "ownedby_death_folds: {'dest': 6, 'need_room': 86, 'machine': 'yourStuck', "
@@ -423,11 +428,11 @@ MECHANISM_ROWS = {
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'context': {12: 85}}",
         # ✅ THE WINDOW, added 2026-08-16b by `window_closures`: the fold row above says the
         # bank is DEMANDED at the kidnap; this one says the only way to fill it shuts by
-        # itself. Two closers, both real -- flag 83 (reg 485) goes up as the chase ARMS, and
-        # rm6's `local0` (reg 565) when you LOSE the race and the throws answer "too late".
+        # itself. Two closers, both real -- flag 83 (reg 486) goes up as the chase ARMS, and
+        # rm6's `local0` (reg 566) when you LOSE the race and the throws answer "too late".
         "window_closures: {'pattern': 'window-closure', 'dest': 6, 'need_room': 86, "
         "'demand_group': [(5, 6), (8, 6), (16, 6), (19, 6)], 'producer_rooms': [6], "
-        "'closes_on': [(485, 1), (565, 1)], 'flip_rooms': [6]}",
+        "'closes_on': [(486, 1), (566, 1)], 'flip_rooms': [6]}",
     },
 }
 
@@ -525,16 +530,16 @@ def run():
     # positional-death-is-a-wall rule in its onControl spelling, over the PIC control plane.
     check("the snake gates the road out of town (rm2 east -> rm29, on flag 47)",
           gates == [{"room": 2, "edge": "east", "dst": 29, "hazard": "snake", "at": (298, 64),
-                     "radius": 30, "machine": ["strike"], "req": {449: [1]}},
+                     "radius": 30, "machine": ["strike"], "req": {450: [1]}},
                     {"room": 49, "edge": "east", "dst": 50, "hazard": "harpyInitScript",
                      "mask": 2, "zone_px": 446, "machine": ["harpyScript"],
-                     "req": {456: [0]}},
+                     "req": {457: [0]}},
                     {"room": 49, "pickup": 23, "at": (120, 100), "hazard": "harpyInitScript",
                      "mask": 2, "zone_px": 446, "machine": ["harpyScript"],
-                     "req": {456: [0]}}],
+                     "req": {457: [0]}}],
           f"hazard_gates={gates!r} -- expected exactly the snake's disc sealing rm2's east "
-          f"handoff (flag 47 / register 449) plus the harpy patrol's east-edge and "
-          f"shell-pickup seals (flag 54 / register 456). More rows than these is a new claim "
+          f"handoff (flag 47 / register 450) plus the harpy patrol's east-edge and "
+          f"shell-pickup seals (flag 54 / register 457). More rows than these is a new claim "
           f"to check against the game; fewer is an FP coming back.")
 
     # ...AND THE DEMAND IS THE TAMBOURINE, which is the user's ruling in the model's own terms.
@@ -543,8 +548,8 @@ def run():
     # crucially NO `put:` -- charming it does not consume it, which is why everyone past the
     # gate still has one).
     check("leaving town eastward costs the Tambourine",
-          s._reg_cost(449, {1}) == frozenset({34}),
-          f"_reg_cost(449,{{1}})={s._reg_cost(449, {1})!r} -- expected the tambourine alone. "
+          s._reg_cost(450, {1}) == frozenset({34}),
+          f"_reg_cost(450,{{1}})={s._reg_cost(450, {1})!r} -- expected the tambourine alone. "
           f"If this widened, the flag has acquired a second writer the oracle has not seen.")
 
     # ...AND THE GEOMETRY IS READ AT ALL. KQ5 states its obstacle layouts as named `Polygon`
@@ -882,8 +887,8 @@ def run():
     # is DEMANDED at the kidnap; these say the only way to fill it shuts by itself. A producer is
     # read through `guard_reqs` against the register being flipped -- rm6 stays walkable forever,
     # what stops being possible is the THROW -- and a row needs every producer dead at that value.
-    # Both closers are pinned above: flag 83 (reg 485) goes up as the chase ARMS, rm6's `local0`
-    # (reg 565) when you LOSE the race. It took `extract.feature_adders` with it: three of the
+    # Both closers are pinned above: flag 83 (reg 486) goes up as the chase ARMS, rm6's `local0`
+    # (reg 566) when you LOSE the race. It took `extract.feature_adders` with it: three of the
     # seven `put: <item> 6` sites live on `catStrip`, which reaches the cast only through
     # `(gGame setFeatures: catStrip)`, and without that cast event they carry none of the scene's
     # arming and three producers look alive at flag 83 = 1.
@@ -913,9 +918,9 @@ def run():
         "producer_rooms": [6],
         "condition": "(or (== ((gInv at: 5) owner:) 6) (== ((gInv at: 8) owner:) 6) "
                      "(== ((gInv at: 16) owner:) 6) (== ((gInv at: 19) owner:) 6))",
-        "holds": [{"register": 485, "trap": 1, "flag": 83,
+        "holds": [{"register": 486, "trap": 1, "flag": 83,
                    "set_proc": "proc0_9", "test_proc": "proc0_12"}],
-        "self_resetting": [[565, "local0 of script 6 resets to 0 on entry"]],
+        "self_resetting": [[566, "local0 of script 6 resets to 0 on entry"]],
     }
     got_spec = [{k: v for k, v in sp.items() if k in want_spec} for sp in wr]
     check("the cat window's remedy derives whole: hold flag 83 until banked, "

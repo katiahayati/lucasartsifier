@@ -9,7 +9,7 @@
     "Pie@rm34->1 rooms"
   ],
   "death_signal": [
-    401,
+    402,
     1
   ],
   "debug_globals": [],
@@ -88,7 +88,7 @@
     "Fish@rm86/yourStuck->owner6 ctx=[(12, 85)]",
     "Leg_of_Lamb@rm42/hatch->owner34 ctx=[]",
     "Leg_of_Lamb@rm86/yourStuck->owner6 ctx=[(12, 85)]",
-    "Locket@rm67/henchCaught->owner57 ctx=[(498, 0)]",
+    "Locket@rm67/henchCaught->owner57 ctx=[(499, 0)]",
     "Pie@rm35/killEgo->owner36 ctx=[(12, 36)]",
     "Shoe@rm86/yourStuck->owner6 ctx=[(12, 85)]",
     "Stick@rm86/yourStuck->owner6 ctx=[(12, 85)]"
@@ -127,14 +127,14 @@
     "toyShop/Heart: applied=True kind=market-case sites=2"
   ],
   "register_strandings": [
-    "Fishhook@reg456=1->[67]",
+    "Fishhook@reg457=1->[67]",
     "Hammer@reg12=85->[86]",
-    "Shell@reg456=1->[46]"
+    "Shell@reg457=1->[46]"
   ],
   "register_value_strandings": [],
   "register_write_specs": [
     "reg12=85: (gEgo has: 22) [REFUSED]",
-    "reg456=1: (and (gEgo has: 23) (gEgo has: 31)) [REFUSED]"
+    "reg457=1: (and (gEgo has: 23) (gEgo has: 31)) [REFUSED]"
   ],
   "scene_carryins": [],
   "sinks": [
@@ -168,6 +168,6 @@
     "Gold_Coin@one-visit-toll-pocket/rm214->rm18"
   ],
   "window_specs": [
-    "rm86<-[5, 8, 16, 19]: (or (== ((gInv at: 5) owner:) 6) (== ((gInv at: 8) owner:) 6) (== ((gInv at: 16) owner:) 6) (== ((gInv at: 19) owner:) 6)) holds=[(485, 1)] self_resetting=[565]"
+    "rm86<-[5, 8, 16, 19]: (or (== ((gInv at: 5) owner:) 6) (== ((gInv at: 8) owner:) 6) (== ((gInv at: 16) owner:) 6) (== ((gInv at: 19) owner:) 6)) holds=[(486, 1)] self_resetting=[566]"
   ]
 }

@@ -636,7 +636,7 @@ def bookkeeping_writes(ir):
     WHY IT MATTERS. A write a procedure makes is recorded at every CALL SITE, and `build_maps`
     reads a write under `has: X` as evidence that X is USED in that room. So "Graham says a line
     when you try the wand on the door" became "the wand is needed in this room": on the store
-    KQ5, 3,374 of 5,285 recorded writes are the speaking flag, the Wand and Mordack's Wand read
+    KQ5, 3,374 of 5,281 recorded writes are the speaking flag, the Wand and Mordack's Wand read
     as required in 66 rooms, and the patch grew a guard refusing Cassima her locket until you
     held both. (It went unseen for months only because the KQ5 we analyzed had a script 0 the
     tool could not read -- `ir._main_locals_are_globals`.)
