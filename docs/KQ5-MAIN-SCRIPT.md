@@ -66,7 +66,7 @@ The played result was right, by accident: defect 2 hid defect 3.
   LSL2 `proc0_2` (g101 := 0); KQ4 `proc0_8`/`proc0_9` (g114, g189, g204); nothing in KQ6, LB2
   or GK1, whose speech and control go through methods that write no global.
 
-## What the rule does not cover (decided, USER 2026-12-03)
+## What the rule does not cover (decided, USER 2026-12-02)
 
 - **Text.** A line DRAWN with the engine's display call is not covered, only one that is
   spoken. KQ5's caption procedure `proc0_15` clears global 156 and six of its writes still
@@ -75,6 +75,7 @@ The played result was right, by accident: defect 2 hid defect 3.
 - **The hands-off half is kept.** Its only measured effect is on the sled-ride guard
   (`rm32->rm33`), which without it would also demand one of fish / shoe / stick / leg of lamb
   and one of shoe / stick / leg of lamb; nobody has judged those two clauses against the game.
+  (Measured in the `sq5`-checkout simulation, not again on this branch.)
   It also means the Key's use on the inn's kitchen door (room 27) is not on record, as before.
 
 ## A rule that was tried and thrown away
