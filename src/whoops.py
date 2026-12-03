@@ -252,6 +252,35 @@ def _button_measure(dest):
     return width, int(gap.group(1))
 
 
+OTHER = "Other"                     # the second button of a two-step box: on to the game's own
+
+
+class TooManyArguments(Exception):
+    """The four-button dialog passes more arguments than the game's dialog procedure can take."""
+
+
+def _dialog_arg_limit(dest):
+    """How many arguments the game's dialog procedure can be given, or None when it has no limit.
+
+    Sierra's procedure reads its arguments where they lie. The KQ5 subtitle patch replaces it
+    with one that first copies them into a fixed array -- `(= [temp1036 i] [param1 i])` for
+    every `i` below argc, into `[temp1036 20]`, with the saved count in the very next word. The
+    game's own death box passes 19; with a fourth button it passes 21, the count is overwritten
+    by an argument, and the box comes up as its text and nothing else (seen on the rig)."""
+    owner = P._class_owner_title(dest, "DButton")
+    if owner is None:
+        return None
+    text = _read(os.path.join(dest, "src", owner + ".sc"))
+    for m in code_finditer(text, r"\(=\s*\[(temp\d+)\s+(temp\d+)\]\s*\[param1\s+(temp\d+)\]\s*\)"):
+        if m.group(2) != m.group(3):
+            continue
+        head = text.rfind("(procedure (", 0, m.start())
+        size = re.search(r"\[%s\s+(\d+)\]" % m.group(1), text[head:m.start()]) if head >= 0 else None
+        if size:
+            return int(size.group(1))
+    return None
+
+
 def _button_labels(restore_label, labels, measure):
     """`(the box's own labels, ours)` so that the row of buttons still fits the screen.
 
@@ -284,7 +313,7 @@ def _button_labels(restore_label, labels, measure):
     return row[:-1], row[-1]
 
 
-def _dialog_with_button(dialog, box, value, bitmap_xy=None, measure=None):
+def _dialog_with_button(dialog, box, value, bitmap_xy=None, measure=None, limit=None, alone=False):
     """The dialog call with our button added FIRST, or raise Refuse.
 
     Two spellings in the corpus. The procedure dialog lists `<code> {label} <value>` triples in
@@ -359,27 +388,43 @@ def _dialog_with_button(dialog, box, value, bitmap_xy=None, measure=None):
             break
     mine = [i + 1 for i in range(len(toks) - 2)
             if toks[i] == code and toks[i + 1].startswith("{") and re.fullmatch(r"-?\d+", toks[i + 2])]
-    theirs, ours = _button_labels(label, [toks[i] for i in mine], measure)
-    changes = [(els[i][0], els[i][1], new_label) for i, new_label in zip(mine, theirs)
-               if new_label != toks[i]]
-    changes.append((at, at, "%s %s %d\n" % (code, ours, value)))
+    if alone:
+        # the first box of a two-step death: the game's own dialog with its buttons taken out
+        # and ours put in, beside one that leads on to the game's own box
+        _theirs, ours = _button_labels(label, [toks[i] for i in mine], None)   # padded as the box pads
+        other = ours.replace(LABEL, OTHER)
+        changes = [(els[i - 1][0], els[i + 1][1], "") for i in mine]
+        changes.append((at, at, "%s %s %d %s %s 0\n" % (code, ours, value, code, other)))
+    else:
+        theirs, ours = _button_labels(label, [toks[i] for i in mine], measure)
+        if limit is not None and len(toks) - 1 + 3 > limit:
+            raise TooManyArguments()
+        changes = [(els[i][0], els[i][1], new_label) for i, new_label in zip(mine, theirs)
+                   if new_label != toks[i]]
+        changes.append((at, at, "%s %s %d\n" % (code, ours, value)))
     new = dialog
-    for (a, b, repl) in sorted(changes, reverse=True):
+    for (a, b, repl) in sorted(changes, key=lambda c: (c[0], c[1]), reverse=True):
         new = new[:a] + repl + new[b:]
     return new
 
 
-def _edit_box(text, box, bitmap_xy=None, measure=None):
-    """`text` with the button and its case added at this box."""
+def _edit_box(text, box, bitmap_xy=None, measure=None, limit=None):
+    """`(text, steps)`: `text` with the button and its case added at this box; `steps` is 1 for
+    the ordinary four-button box and 2 where the game's dialog cannot carry four buttons."""
     s, e = box["switch"]
     ds, de = box["dialog"]
     dialog = text[ds:de]
     value = max(box["values"] + [0]) + 1
-    with_button = _dialog_with_button(dialog, box, value, bitmap_xy, measure)
     first_case = box["cases"][0][0]
-    chosen = "(if (whoopsReady)\n%s\nelse\n%s\n)" % (with_button, dialog)
     case = "(%d\n(whoopsBack)\n)\n" % value
-    return text[:ds] + chosen + text[de:first_case] + case + text[first_case:]
+    try:
+        with_button = _dialog_with_button(dialog, box, value, bitmap_xy, measure, limit)
+        chosen, steps = "(if (whoopsReady)\n%s\nelse\n%s\n)" % (with_button, dialog), 1
+    except TooManyArguments:
+        first = _dialog_with_button(dialog, box, value, bitmap_xy, measure, limit, alone=True)
+        chosen = "(if (and (whoopsReady) (== %s %d))\n%d\nelse\n%s\n)" % (first, value, value, dialog)
+        steps = 2
+    return text[:ds] + chosen + text[de:first_case] + case + text[first_case:], steps
 
 
 # --------------------------------------------------------------------------------------------
@@ -803,10 +848,14 @@ def install(dest, titles_by_num, ir=None):
 
         new = {}
         measure = _button_measure(dest)
+        limit = _dialog_arg_limit(dest)
+        two_step = set()
         for title, (text, boxes) in boxes_by_title.items():
             for box in sorted(boxes, key=lambda b: b["switch"][0], reverse=True):
                 dialog = text[box["dialog"][0]:box["dialog"][1]]
-                text = _edit_box(text, box, _bitmap_spot(dialog), measure)
+                text, steps = _edit_box(text, box, _bitmap_spot(dialog), measure, limit)
+                if steps == 2:
+                    two_step.add(title)
             new[title] = text
         new[user_title] = user_text if user_title not in new else None
         if new[user_title] is None:
@@ -836,7 +885,9 @@ def install(dest, titles_by_num, ir=None):
     for title in sorted(new):
         what = []
         if title in boxes_by_title:
-            what.append("%d death box(es)" % len(boxes_by_title[title][1]))
+            what.append("%d death box(es)" % len(boxes_by_title[title][1])
+                        + (" IN TWO STEPS (the dialog takes %d arguments at most)" % limit
+                           if title in two_step else ""))
         if title == user_title:
             what.append("%d command hook(s)" % n_hooks)
         if title == "Main":

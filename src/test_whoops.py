@@ -69,7 +69,9 @@ def run_game(game):
         return
     touched = sorted(r["title"] for r in applied)
     src = {t: open(os.path.join(dest, "src", t + ".sc"), errors="replace").read() for t in touched}
-    boxes = sum(t.count("(if (whoopsReady)") for t in src.values())
+    # `(if (whoopsReady) <four buttons> else <the game's own>)`, or, where the game's dialog cannot
+    # carry four buttons (the subtitled KQ5), `(if (and (whoopsReady) (== <first box> n)) ...`
+    boxes = sum(len(re.findall(r"\(if \((?:and \()?whoopsReady\)", t)) for t in src.values())
     cases = sum(len(re.findall(r"\(\d+\s*\(whoopsBack\)\s*\)", t)) for t in src.values())
     # a button label is the word alone, give or take pad characters -- not the save-name strings
     labels = sum(len(re.findall(r"\{[^{}A-Za-z\s]*Whoops![^{}A-Za-z\s]*\}", t)) for t in src.values())
