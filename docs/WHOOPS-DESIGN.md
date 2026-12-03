@@ -1,7 +1,12 @@
 # Whoops! — a fourth button on the death screen
 
-Design only; nothing is built. Branch `whoops`, off `main`. Written 2026-12-02.
-Revised the same day: one step back only (USER: "i only want rung 1").
+Branch `whoops`, off `main`. Designed 2026-12-02; built the same night (`src/whoops.py`).
+USER decisions: one step back only ("i only want rung 1"); it stays on in every guard mode,
+Off included ("guards off should still have it"); make it work under ScummVM and the original
+interpreter both if possible, without that being a gate.
+
+Sections 1 to 4 are the design. "As built" near the end says where the build differs and what
+the rig showed.
 
 ## What the player gets
 
@@ -52,9 +57,9 @@ into the game state and into that save's name. At the death box the feature list
 and compares the slot's name with the stamp the current game state expects. If they differ,
 the box is the stock three buttons. The first command you give makes the slot current again.
 
-**Where the code lives.** Two new globals (the slot's number and the stamp), allocated the way
-the guard mode already is. Logic in the main script, which every shipped patch already
-replaces. One call at each command hook in `User`, one button at each death box.
+**Where the code lives.** One new global (the stamp; GK1 needs a second, for a string object),
+allocated the way the guard mode already is. Logic in the main script, which every shipped
+patch already replaces. One call at each command hook in `User`, one button at each death box.
 
 ## What was checked, and where
 
@@ -103,7 +108,7 @@ Games (decompiled scripts):
   There is no hidden slot a script can reach in SCI0–SCI1.1. A game's own list shows 20 saves,
   so with 20 or more of your own the oldest falls off it; ScummVM's own list shows everything.
 - **A save on every command.** Expected to be imperceptible; not measured.
-- Nothing else. A recording changes no game state apart from the feature's own two globals.
+- Nothing else. A recording changes no game state apart from the feature's own stamp.
 
 ## What it does not do
 
@@ -116,21 +121,75 @@ Games (decompiled scripts):
 - **It offers nothing right after a hand restore** until you give a command.
 - **It is not a new way to reach any state.** The recording is a state you were in.
 
+## As built
+
+**The slot is never remembered; it is looked up every time.** The first design kept the slot's
+number in a global. That is unsafe: delete the Whoops! save in ScummVM, make a save of your own
+in the freed slot, and the remembered number now points at *your* save. So every recording
+does what each game's own Save dialog does (`SRDialog doit`, read in all six):
+
+1. list the saved games;
+2. if one is named `Whoops! ...`, overwrite that one;
+3. otherwise take the smallest number no listed save has;
+4. if the list is already full (twenty), record nothing.
+
+This is also the one protocol that means the same thing to both interpreters. ScummVM reads a
+listed number as "overwrite this slot" and an unlisted low one as "make a new slot"; Sierra's
+interpreter reads both as "this slot". Sierra's own dialog relies on exactly that.
+
+**The button is offered only on an exact name match.** The box lists the saves and looks for
+one named `Whoops! (<stamp>)` with the stamp the present game state holds.
+
+**No recording while a death is on screen**, or the recording would be of the death. Read off
+each game: a room that exists only to show the box (KQ6 640, LB2 99, GK1 770), the "you are
+dead" global where a game has one and it leads to the box (LSL2, KQ4), a death script running
+out of the main script (LSL2). GK1 needs this: its death room hands control back so that a
+click can skip the narration, and on the rig that click recorded nothing.
+
+**The row of buttons is measured with the game's own font.** In LSL2, KQ4 and KQ5 a button is
+as wide as its text, rounded up to sixteen pixels (`DButton setSize`). "Whoops!" is narrower
+than "Restore", so it takes one pad character more; and KQ4's three buttons already fill the
+screen, so there every label gives up padding until four fit. KQ6 and LB2 place buttons by
+pixel: ours takes the first place and the others move along by their own pitch. GK1's are
+painted; ours is a text button above the first.
+
+**What the rig showed** (ScummVM 2026.3.1git with the project's scripted-input patches;
+scratch copies; Whoops! alone, without the guards):
+
+| Game | Recorded on | Death used | Result |
+|---|---|---|---|
+| LSL2 | walk click, typed line | status global, as a death site sets it | back to the state before the last command |
+| KQ4 | walk click, typed line | death global | same |
+| KQ5 (store game) | walk clicks | the snake's own death scene, room 2 | same; back in room 1 |
+| KQ6 | walk clicks | the game's death procedure, replayed step by step | same; death flag cleared |
+| LB2 | walk clicks | death room 99 | same |
+| GK1 | verb clicks | death room 770 | same; screen rebuilt correctly |
+
+"Same" means room, ego position and stamp equal what was read before the last command.
+In every game one save file held every recording; Return on the box presses Whoops!.
+
+- Stale recording (LSL2): save by hand, record again, restore the hand save, die. The box was
+  the stock three buttons.
+- Cost (LSL2): 20 walk clicks took 0.08 s longer than 20 mouse moves, with 31 saves in the
+  folder. About 4 ms a recording.
+
+**Not covered by a hook.** A command given inside a modal window that runs its own event loop
+(the inventory window in the point-and-click games) does not pass through `User`, so it is
+not a recording point. Whoops! then goes back to the last command before that window opened.
+
 ## Assumptions not yet tested
 
-1. A save per command causes no visible hitch, cursor flicker or sound hiccup, including with
-   a full save folder. GK1 is the one to measure.
-2. The create / find-by-name / overwrite protocol behaves as the source reads, on the ScummVM
-   the rig runs and on yours.
-3. Restoring from inside each death scene works. It should: Sierra's own Restore button sits
-   in the same box.
-4. A recompiled `User` loads and behaves identically in all six.
-5. **The original interpreter under DOSBox.** There a low slot number is not "make a new slot"
-   but "write this slot", so the same script could overwrite a player's own save. The design
-   answer is that the feature switches itself off when the engine does not list the slot it
-   just created. By then it has written one file, to slot 99, which I believe Sierra's dialog
-   never hands out. All of this rests on how Sierra's interpreter keeps its save directory,
-   which I have not read.
+1. A save per command causes no hitch a person notices. Measured only on LSL2, and only as
+   wall-clock time on the rig; nobody has played with it. Sound was off on the rig.
+2. Your ScummVM behaves as the rig's does. The slot rules it relies on have not changed in
+   years, but the rig runs a development build.
+3. **The original interpreter under DOSBox is untested**, here or anywhere. The save protocol
+   is Sierra's own dialog's, so it should mean the same there. Two things could differ: the
+   stack (the list buffers are sized as Sierra's own, and sit one call deeper), and GK1, whose
+   own scripts keep the save catalog, so a recording may never be listed there and the button
+   would then simply never appear.
+4. A player who already has twenty or more saves when the patch first runs gets no recording,
+   silently, until one of them goes.
 
 ## Alternatives considered
 
@@ -151,11 +210,10 @@ restore of an older save followed by a death offers no stale recording; the save
 one Whoops save, not more, after many commands; guard mode Off (see below). The emission
 manifest gains the new files, which is a bless.
 
-## Decisions I need from you
+## Decisions
 
-1. **Guard mode Off.** I would make Off mean a stock game: no recording, no button. The
-   alternative is a separate switch, since someone may want Whoops! without the guards.
-2. **DOSBox.** I would ship this as ScummVM-only and self-disabling elsewhere, per assumption 5.
-3. **GK1's button.** The other three are painted. A fourth would be a plain text button unless
-   you want art made.
-4. **Where the button sits.** I would put Whoops! first, so Enter presses it.
+1. **Guard mode Off.** USER: Whoops! stays on in every mode.
+2. **DOSBox.** USER: not a concern right now; make it work on both if possible. See "As built".
+3. **GK1's button.** Not answered; built as a plain text button. It looks out of place beside
+   the painted three and is the first thing to look at.
+4. **Where the button sits.** Not answered; built first, so Enter presses it.
