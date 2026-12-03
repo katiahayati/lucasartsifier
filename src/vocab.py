@@ -569,6 +569,117 @@ if __name__ == "__main__":
 RESTART_SELECTORS = ("restart", "restore")
 
 
+def _user_control(ir):
+    """The engine's player-control switch, as `(is the User, switch names)` -- or None.
+
+    The control switches are User's own vocabulary in BOTH spellings: SCI0 declares `canInput`
+    as a property and `canControl` as a method; SCI1.1 makes both methods over a state word.
+    Either way the NAME is declared on the User class itself, which is the whole test. The
+    receiver is the User class or a global holding one of its instances."""
+    user = ir.find_class("User")
+    if user is None:
+        return None
+    uprops = (_class_introduces(ir).get(user.species, frozenset())
+              | frozenset(user.methods))
+    if not uprops:
+        return None
+    ginst = _global_instances(ir)
+
+    def is_user(recv):
+        if isinstance(recv, dict) and recv.get("t") in ("Object", "Class"):
+            return recv.get("name") == user.name
+        if isinstance(recv, dict) and I.is_global(recv):
+            hit = ginst.get(recv["index"])
+            return hit is not None and (hit[0].species == user.species
+                                        or hit[0].super == user.species)
+        return False
+
+    return is_user, uprops
+
+
+def _control_values(body, switch):
+    """The constants (0 = take, 1 = give back) this body writes to the User's control switches."""
+    is_user, uprops = switch
+    vals = set()
+    for n in I.walk(body):
+        if n.get("t") != "Send":
+            continue
+        try:
+            recv, msgs = I.send_pairs(n)
+        except Exception:                              # noqa: BLE001
+            continue
+        if not is_user(recv):
+            continue
+        for sel, ps in msgs:
+            if sel in uprops and ps and I.as_int(ps[0]) in (0, 1):
+                vals.add(I.as_int(ps[0]))
+    return vals
+
+
+# The engine's digital-audio call. A spoken line bottoms out in it, the way a room change bottoms
+# out in `newRoom:` -- the name is the engine's own, read off the game's kernel table.
+AUDIO_CALL = "DoAudio"
+
+
+def bookkeeping_writes(ir):
+    """`{script number: frozenset((global index, value))}` -- what the game's SPEECH and CONTROL
+    procedures write on their own account. `value` is the constant assigned, or None when the
+    procedure assigns something it computed (KQ4's hands-off saves the old cursor state).
+
+    Two things a game does all day that are not the game moving: it SAYS A LINE, and it takes
+    the player's hands off or gives them back. Each is the engine's own primitive -- the audio
+    call, and the User's control switch (`_user_control`, the anchor `derive_control_selectors`
+    already stands on) -- and a game wraps each in a procedure that also keeps a little state:
+    KQ5's `proc0_29` sets a "speaking" flag around the audio call, its `proc0_2`/`proc0_3` keep
+    a hands-off flag beside the User switch.
+
+    WHY IT MATTERS. A write a procedure makes is recorded at every CALL SITE, and `build_maps`
+    reads a write under `has: X` as evidence that X is USED in that room. So "Graham says a line
+    when you try the wand on the door" became "the wand is needed in this room": on the store
+    KQ5, 3,374 of 5,285 recorded writes are the speaking flag, the Wand and Mordack's Wand read
+    as required in 66 rooms, and the patch grew a guard refusing Cassima her locket until you
+    held both. (It went unseen for months only because the KQ5 we analyzed had a script 0 the
+    tool could not read -- `ir._main_locals_are_globals`.)
+
+    STIPULATED, about the engine and not about a title (USER 2026-12-02): saying a line and
+    switching control are not an item being used. A PROCEDURE qualifies when its own body makes
+    the audio call or writes the User switch; what it assigns to globals is its bookkeeping --
+    THAT assignment, value included, and nothing wider: LSL2's hands-on procedure puts the
+    status global back to 0, and the same global being set to "dead" elsewhere is no part of it.
+    Deliberately NOT judged by who reads the register: a rule "nothing reads it, so it does not
+    count" was measured and drops real uses (KQ4's Gold Key at the crypt doors writes a register
+    nobody reads) while missing the speaking flag, which its own procedure does read.
+
+    A DEATH procedure is not one of these even when it plays the death music: a call to it is
+    already a death (`lower_death_procs`), and that is the reading it keeps.
+
+    MEASURED 2026-12-02 by full before/after snapshots: LSL2 (`proc0_2` -> g101) and KQ4
+    (`proc0_8`/`proc0_9` -> g114, g189, g204) identical; KQ6, LB2 and GK1 have no such procedure
+    that writes a global, so nothing can move; the store KQ5 comes out as the played result."""
+    switch = _user_control(ir)
+    dead = set(derive_death_proc(ir))
+    if is_sci11(ir):
+        dead |= set(derive_death_sci11(ir)[1])
+    out = {}
+    for num, s in ir.scripts.items():
+        for pname, body in s.procs.items():
+            if pname in dead:
+                continue
+            says = any(n.get("t") == "KernelCall" and n.get("name") == AUDIO_CALL
+                       for n in I.walk(body))
+            if not (says or (switch is not None and _control_values(body, switch))):
+                continue
+            written = set()
+            for n in I.walk(body):
+                ks = n.get("kids") or []
+                if str(n.get("t", "")).startswith("Assignment") and ks and I.is_global(ks[0]):
+                    plain = n.get("t") == "Assignment" and len(ks) > 1
+                    written.add((ks[0]["index"], I.as_int(ks[1]) if plain else None))
+            if written:
+                out[num] = frozenset(out.get(num, frozenset()) | written)
+    return out
+
+
 def derive_control_selectors(ir):
     """{selector: 'restore' | 'take'} -- the Game hierarchy's own player-control switches.
 
@@ -593,15 +704,9 @@ def derive_control_selectors(ir):
     argument that `_survivable`'s pre-emption rule cannot move the two golden games. That
     argument still holds, on the RESTORE half rather than on emptiness: `restores_control` is
     built from the 'restore' selectors alone, of which SCI0 has none.)"""
-    user, game = ir.find_class("User"), ir.find_class("Game")
-    if user is None or game is None:
-        return {}
-    # The control switches are User's own vocabulary in BOTH spellings: SCI0 declares `canInput`
-    # as a property and `canControl` as a method; SCI1.1 makes both methods over a state word.
-    # Either way the NAME is declared on the User class itself, which is the whole test.
-    uprops = (_class_introduces(ir).get(user.species, frozenset())
-              | frozenset(user.methods))
-    if not uprops:
+    game = ir.find_class("Game")
+    switch = _user_control(ir)
+    if game is None or switch is None:
         return {}
     species = {game.species}
     changed = True
@@ -612,17 +717,7 @@ def derive_control_selectors(ir):
                 if o.is_class and o.super in species and o.species not in species:
                     species.add(o.species)
                     changed = True
-    ginst = _global_instances(ir)
     by_sel = {}                                        # selector -> every polarity it is given
-
-    def _user_recv(recv):
-        if isinstance(recv, dict) and recv.get("t") in ("Object", "Class"):
-            return recv.get("name") == user.name
-        if isinstance(recv, dict) and I.is_global(recv):
-            hit = ginst.get(recv["index"])
-            return hit is not None and (hit[0].species == user.species
-                                        or hit[0].super == user.species)
-        return False
 
     out = {}
     for s in ir.scripts.values():
@@ -630,20 +725,7 @@ def derive_control_selectors(ir):
             if not (o.species in species if o.is_class else o.super in species):
                 continue
             for sel, body in o.methods.items():
-                vals = set()
-                for n in I.walk(body):
-                    if n.get("t") != "Send":
-                        continue
-                    try:
-                        recv, msgs = I.send_pairs(n)
-                    except Exception:                  # noqa: BLE001
-                        continue
-                    if not _user_recv(recv):
-                        continue
-                    for s2, ps in msgs:
-                        if s2 in uprops and ps and I.as_int(ps[0]) in (0, 1):
-                            vals.add(I.as_int(ps[0]))
-                by_sel.setdefault(sel, set()).update(vals)
+                by_sel.setdefault(sel, set()).update(_control_values(body, switch))
     # CLASSIFIED ONCE, AFTER EVERY DEFINING CLASS HAS SPOKEN. This used to decide per class,
     # writing "restore" unconditionally and "take" only via setdefault -- so a selector two
     # subclasses spell with opposite polarities came out "restore" purely because that branch

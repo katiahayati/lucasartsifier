@@ -66,6 +66,7 @@ class IR:
         self.selectors = d["selectors"]                 # index -> name
         self.sel_num = {n: i for i, n in enumerate(self.selectors)}
         self.scripts = {s["number"]: Script(s) for s in d["scripts"]}
+        _main_locals_are_globals(self.scripts.get(0))
 
     def script(self, n):
         return self.scripts.get(n)
@@ -107,6 +108,34 @@ class IR:
             if o is not None and o.is_class:
                 return o
         return None
+
+
+def _main_locals_are_globals(main):
+    """Script 0's local variables ARE the game's globals: one block of storage with two ways
+    to address it. So a reference to one is a reference to a global, however it was compiled.
+
+    Sierra's compiler addresses that block with the GLOBAL instructions everywhere, script 0
+    included, and every Sierra-built main script read so far spells every such reference
+    `Global` (measured 2026-12-02: LSL2 165, KQ4 249, KQ6 187, LB2 261, GK1 138, KQ5 189 --
+    and not one `Local`). A main script built by another compiler may use the LOCAL instructions
+    for its own block instead. That is just as legal and means exactly the same thing, and it
+    is what the KQ5 this project analyzed carries: the folder has a fan subtitle patch whose
+    recompiled script 0 spells all 190 of its global references `Local`.
+
+    `is_global` asks for `Global`, so on that game NOTHING in the main script was ever seen
+    touching a global -- not the ego, not the flag array, not a single write. The whole of KQ5
+    was derived with script 0 dark. Re-labelling those 190 nodes makes the subtitled game's
+    analysis identical to the store game's on every snapshot key (docs/KQ5-MAIN-SCRIPT.md).
+
+    Done HERE, once, where the IR becomes ours, so that no consumer has to remember it. In a
+    Sierra-built script 0 there is nothing to re-label and this is a no-op."""
+    if main is None:
+        return
+    bodies = list(main.procs.values()) + [b for o in main.objects for b in o.methods.values()]
+    for body in bodies:
+        for n in walk(body):
+            if n.get("t") == "Variable" and n.get("vtype") == "Local":
+                n["vtype"] = "Global"
 
 
 def load_ir(path):

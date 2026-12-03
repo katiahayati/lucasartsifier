@@ -619,6 +619,33 @@ def _degraded_model(msg):
     print("  [degraded] " + msg, file=_sys.stderr)
 
 
+def use_writes(em):
+    """`em.handler_writes` WITHOUT the bookkeeping of speech and control procedures: the writes
+    that may be read as SOMETHING HAPPENING in the clause they sit in.
+
+    A write a procedure makes is recorded at every call site, so "Graham SAYS A LINE when you try
+    the wand here" arrives as a write to the speaking flag under `has: wand`. Every consumer that
+    asks "does this clause do anything / is the item used here" must read through this instead of
+    `em.handler_writes`, or the same false evidence comes in by the next door: `build_maps` made
+    the Wand required in 66 rooms of KQ5, and with only that door shut `real_uses` still had the
+    Pie "needed" at the bake shop, where the baker merely remarks on it.
+
+    The writes themselves are real and stay in `em.handler_writes` for everything that models
+    the registers' dynamics -- LSL2's hands-on procedure puts the game's status back to normal,
+    and that is a state change. What is stipulated (USER 2026-12-02, `vocab.bookkeeping_writes`)
+    is only that saying a line or switching control is not an ITEM BEING USED."""
+    cached = getattr(em, "_use_writes", None)
+    if cached is None:
+        kept = vocab.bookkeeping_writes(em.ir)
+        cached = [r for r in em.handler_writes
+                  if (r[2], r[3]) not in kept.get(r[1], ()) and (r[2], None) not in kept.get(r[1], ())]
+        try:
+            em._use_writes = cached
+        except Exception:                              # noqa: BLE001 -- a frozen emitter recomputes
+            pass
+    return cached
+
+
 def build_maps(em):
     """(edges, edge_kind, sources, drops, required, guard_required) from the JSON-IR OpEmitter.
 
@@ -923,7 +950,7 @@ def build_maps(em):
         req(a.guard, a.room)
     for room, script, it, g in em.handler_gets:
         req(g, room, script)
-    for room, script, gi, v, g in em.handler_writes:
+    for room, script, gi, v, g in use_writes(em):      # not a spoken line: see use_writes
         req(g, room, script)
     # entry guards of machines we chose not to model -- see opmodel.dropped_entries
     for room, eg, _inst, _recv in getattr(em, "dropped_entries", ()):
@@ -5730,7 +5757,7 @@ class IrSccReach(SccReach):
             for info in self.em.machines:
                 for K, eg in list(info.get("entries", ())) + list(info.get("init_entries", ())):
                     armed.add(self._clause_key(info["room"], eg))
-            for room, script, gi, v, g in self.em.handler_writes:
+            for room, script, gi, v, g in use_writes(self.em):
                 wrote[self._clause_key(room, g)].append(gi)
             for room, script, it, g in self.em.handler_gets:
                 armed.add(self._clause_key(room, g))
@@ -5756,7 +5783,7 @@ class IrSccReach(SccReach):
         for info in self.em.machines:
             for K, eg in list(info.get("entries", ())) + list(info.get("init_entries", ())):
                 armed.add(self._clause_key(info["room"], eg))
-        for room, script, gi, v, g in self.em.handler_writes:
+        for room, script, gi, v, g in use_writes(self.em):
             wrote[self._clause_key(room, g)].append(gi)
         for room, script, it, g in self.em.handler_gets:
             armed.add(self._clause_key(room, g))
@@ -5801,7 +5828,7 @@ class IrSccReach(SccReach):
                 for it in _own_positive(eg):
                     out[it].add(info["room"])
         gate = set(self.regs)
-        for room, script, gi, v, g in self.em.handler_writes:
+        for room, script, gi, v, g in use_writes(self.em):
             if gi in gate:
                 for it in _own_positive(g):
                     out[it].add(room)
@@ -9644,7 +9671,7 @@ class IrSccReach(SccReach):
         for a in self.em.ts.acqs:
             if a.room in rooms and item in _own_positive(a.guard):
                 moved.add(a.item)
-        for room, _script, gi, v, g in self.em.handler_writes:
+        for room, _script, gi, v, g in use_writes(self.em):
             if room in rooms and item in _own_positive(g):
                 writes.add((gi, v))
         for room, _script, it, g in self.em.handler_gets:
