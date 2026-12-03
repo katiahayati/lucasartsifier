@@ -153,14 +153,24 @@ screen, so there every label gives up padding until four fit. KQ6 and LB2 place 
 pixel: ours takes the first place and the others move along by their own pitch. GK1's are
 painted; ours is a text button above the first.
 
+**Two steps where four buttons cannot be passed.** The KQ5 this project plays carries a fan
+subtitle patch, and that patch replaces the game's dialog procedure with one that copies its
+arguments into a twenty-word array. The game's own death box passes 19; with a fourth button
+it passes 21 and comes up as its text alone. The limit is read off the dialog procedure, and
+where the four-button call would exceed it the death shows a first box instead: the game's own
+dialog with its buttons replaced by **Whoops!** and **Other**, where Other goes on to the
+game's usual box. The store KQ5 has no such limit and gets the ordinary four-button box.
+
 **What the rig showed** (ScummVM 2026.3.1git with the project's scripted-input patches;
-scratch copies; Whoops! alone, without the guards):
+scratch copies; first with Whoops! alone, then again with the full patch: guards, picker and
+Whoops! together):
 
 | Game | Recorded on | Death used | Result |
 |---|---|---|---|
 | LSL2 | walk click, typed line | status global, as a death site sets it | back to the state before the last command |
 | KQ4 | walk click, typed line | death global | same |
 | KQ5 (store game) | walk clicks | the snake's own death scene, room 2 | same; back in room 1 |
+| KQ5 (subtitled) | walk clicks | the same scene | same, from the first box; Other shows the game's own three |
 | KQ6 | walk clicks | the game's death procedure, replayed step by step | same; death flag cleared |
 | LB2 | walk clicks | death room 99 | same |
 | GK1 | verb clicks | death room 770 | same; screen rebuilt correctly |

@@ -46,6 +46,9 @@ Row 9 is the one nobody has checked at all.
 - **KQ6's box.** The row is four buttons wide now, so the icon above it sits left of centre.
 - **KQ4's box.** Four buttons only fit with the padding taken off the game's own three, so
   Restore, Restart and Quit are narrower than stock.
+- **KQ5's box is two boxes.** The subtitle patch's dialog cannot take a fourth button, so a
+  death first shows the usual text with **Whoops!** and **Other**; Other brings up the usual
+  Restore / Restart / Quit. The store game (no subtitles) gets all four in one box.
 - **Where you land.** After a death you did not cause with your last command (a timer, a
   chase), Whoops! may put you somewhere already hopeless. That is the design; say if it
   bothers you in practice.
