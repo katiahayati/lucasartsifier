@@ -215,21 +215,76 @@ def _find_boxes(text):
     return out
 
 
-def _button_label(restore_label, labels):
-    """Our label, padded the way the game pads its own Restore button -- and one pad wider on
-    each side where the box pads at all. These dialogs size a button to its text in 16-pixel
-    steps (`DButton setSize`), and "Whoops!" comes out a step narrower than "Restore" in LSL2's
-    font, with the exclamation mark touching the frame. The pad character is whatever the box's
-    own labels are padded with (`{__Quit__}`)."""
+SCREEN_WIDTH = 320
+DIALOG_MARGIN = 8                   # each side; KQ5's four-button row is 304 wide and just fits
+
+
+def _button_measure(dest):
+    """`(width of the button the game makes for a label, gap between buttons)`, or None.
+
+    Read off the game's own dialog code: `DButton setSize` measures the text in the class's own
+    font, adds two and rounds up to sixteen; the dialog procedure then steps along by the button
+    plus a gap. The glyph widths come out of the game's font resource."""
+    owner = P._class_owner_title(dest, "DButton")
+    if owner is None:
+        return None
+    text = _read(os.path.join(dest, "src", owner + ".sc"))
+    m = re.search(r"^\(class\s+DButton\b", text, re.M)
+    cls = text[m.start():_end(text, m.start())]
+    font = re.search(r"\(properties\b[^)]*\bfont\s+(\d+)", cls)
+    rounds = re.search(r"\(\+=\s*\[temp0 3\]\s*(\d+)\)\s*\(=\s*nsBottom[^\n]*\)\s*"
+                       r"\(=\s*\[temp0 3\]\s*\(\*\s*\(/\s*\(\+\s*\[temp0 3\]\s*(\d+)\)\s*(\d+)\)\s*(\d+)\)\)", cls)
+    gap = re.search(r"\(DButton new:\).*?nsRight:\)\s*(\d+)\)", text, re.S)
+    if not (font and rounds and gap) or rounds.group(3) != rounds.group(4):
+        return None
+    add, bias, step = int(rounds.group(1)), int(rounds.group(2)), int(rounds.group(3))
+    try:
+        import sci_resource as R
+        d = R.Sci0Game(dest).get(R.FONT, int(font.group(1)))
+        n = d[2] | d[3] << 8
+        glyph = [d[d[6 + 2 * i] | d[7 + 2 * i] << 8] for i in range(n)]
+    except Exception:                                     # noqa: BLE001 -- no font, no measuring
+        return None
+
+    def width(label):
+        w = sum(glyph[ord(ch)] for ch in label[1:-1] if ord(ch) < len(glyph))
+        return (w + add + bias) // step * step
+    return width, int(gap.group(1))
+
+
+def _button_labels(restore_label, labels, measure):
+    """`(the box's own labels, ours)` so that the row of buttons still fits the screen.
+
+    Ours is the game's Restore label with the word changed, one pad character wider on each side
+    where the box pads its labels at all: "Whoops!" is narrower than "Restore" in these fonts and
+    would otherwise come out a size smaller, with the exclamation mark on the frame. If the row
+    is then wider than the screen (KQ4's three buttons already fill it), every padded label
+    gives up one pad character per side until it fits."""
     ours = restore_label.replace("Restore", LABEL) if "Restore" in restore_label else "{%s}" % LABEL
     pads = {m.group(1) for l in labels for m in [re.match(r"\{([^A-Za-z0-9{}\s])\1*[A-Za-z]", l)] if m}
-    if len(pads) == 1:
-        pad = pads.pop()
+    pad = pads.pop() if len(pads) == 1 else None
+    if pad:
         ours = "{" + pad + ours[1:-1] + pad + "}"
-    return ours
+    if measure is None:
+        return list(labels), ours
+    width, gap = measure
+
+    def slimmer(label):
+        inner = label[1:-1]
+        if pad and len(inner) > 2 and inner[0] == pad and inner[-1] == pad:
+            return "{" + inner[1:-1] + "}"
+        return label
+
+    row = list(labels) + [ours]
+    while sum(width(l) + gap for l in row) > SCREEN_WIDTH - 2 * DIALOG_MARGIN:
+        nxt = [slimmer(l) for l in row]
+        if nxt == row:
+            raise Refuse("four buttons do not fit across the screen")
+        row = nxt
+    return row[:-1], row[-1]
 
 
-def _dialog_with_button(dialog, box, value, bitmap_xy=None):
+def _dialog_with_button(dialog, box, value, bitmap_xy=None, measure=None):
     """The dialog call with our button added FIRST, or raise Refuse.
 
     Two spellings in the corpus. The procedure dialog lists `<code> {label} <value>` triples in
@@ -302,18 +357,25 @@ def _dialog_with_button(dialog, box, value, bitmap_xy=None):
         if toks[i] == code and toks[i + 1].startswith("{") and re.fullmatch(r"-?\d+", toks[i + 2]):
             at = els[i][0]
             break
-    labels = [toks[i + 1] for i in range(len(toks) - 2)
-              if toks[i] == code and toks[i + 1].startswith("{") and re.fullmatch(r"-?\d+", toks[i + 2])]
-    return dialog[:at] + "%s %s %d\n" % (code, _button_label(label, labels), value) + dialog[at:]
+    mine = [i + 1 for i in range(len(toks) - 2)
+            if toks[i] == code and toks[i + 1].startswith("{") and re.fullmatch(r"-?\d+", toks[i + 2])]
+    theirs, ours = _button_labels(label, [toks[i] for i in mine], measure)
+    changes = [(els[i][0], els[i][1], new_label) for i, new_label in zip(mine, theirs)
+               if new_label != toks[i]]
+    changes.append((at, at, "%s %s %d\n" % (code, ours, value)))
+    new = dialog
+    for (a, b, repl) in sorted(changes, reverse=True):
+        new = new[:a] + repl + new[b:]
+    return new
 
 
-def _edit_box(text, box, bitmap_xy=None):
+def _edit_box(text, box, bitmap_xy=None, measure=None):
     """`text` with the button and its case added at this box."""
     s, e = box["switch"]
     ds, de = box["dialog"]
     dialog = text[ds:de]
     value = max(box["values"] + [0]) + 1
-    with_button = _dialog_with_button(dialog, box, value, bitmap_xy)
+    with_button = _dialog_with_button(dialog, box, value, bitmap_xy, measure)
     first_case = box["cases"][0][0]
     chosen = "(if (whoopsReady)\n%s\nelse\n%s\n)" % (with_button, dialog)
     case = "(%d\n(whoopsBack)\n)\n" % value
@@ -705,10 +767,11 @@ def install(dest, titles_by_num, ir):
         procs_text = _procedures(forms, game, guards, stamp, desc_g)
 
         new = {}
+        measure = _button_measure(dest)
         for title, (text, boxes) in boxes_by_title.items():
             for box in sorted(boxes, key=lambda b: b["switch"][0], reverse=True):
                 dialog = text[box["dialog"][0]:box["dialog"][1]]
-                text = _edit_box(text, box, _bitmap_spot(dialog))
+                text = _edit_box(text, box, _bitmap_spot(dialog), measure)
             new[title] = text
         new[user_title] = user_text if user_title not in new else None
         if new[user_title] is None:
