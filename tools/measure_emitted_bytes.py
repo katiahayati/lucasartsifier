@@ -82,6 +82,17 @@ def emit(src_dir, out_dir, games):
                        entry_frontier=lambda r: G.commit_entry_frontier(s, r),
                        defer_info=lambda sp: G.defer_to_entry(s, sp))
         P.declare_mode_globals(dest)
+        # Whoops! -- LAST, as in `pipeline` and `patcher.main` (it takes the first global nothing
+        # refers to). This is the THIRD copy of the build order, and it is the one the emission
+        # manifest hashes: without this line the frozen check reported "nothing to bless" for a
+        # change that rewrites every game's main script. A checkout from before the feature has
+        # no such module, and this tool is run against those too.
+        try:
+            import whoops as W
+        except ImportError:
+            W = None
+        if W is not None:
+            W.install(dest, titles, s.em.ir)
         done.append(name)
         print("DONE %s -> %s" % (name, dest))
     print("emitted %d game(s): %s%s"
