@@ -219,6 +219,7 @@ def main(argv=None):
 
     step(4, "PATCH")
     import patcher as P
+    import whoops as W
     P.configure(s.em.ir)      # derive this game's object-global layout (ego/game/room)
     dest = os.path.join(a.out, "patch_project")
     out_dir = os.path.join(a.out, "patch")
@@ -248,6 +249,13 @@ def main(argv=None):
     for e in uedits[len(cedits):]:
         print(f"    [{'ok ' if e['applied'] else 'SKIP'}] mode-ui {e.get('title', '?')}"
               + (f"  ({e['why']})" if e.get("why") else ""))
+    # Whoops! -- the button on the death box. LAST: it takes the first global nobody refers to,
+    # which is only known once every guard's text is in. Independent of the guard mode.
+    wedits = W.install(dest, titles, s.em.ir)
+    for e in wedits:
+        print(f"    [{'ok ' if e['applied'] else 'SKIP'}] whoops {e.get('title', '?')}"
+              + (f"  ({e['why']})" if e.get("why") else ""))
+    uedits = uedits + wedits
     # A row edits ONE file -- except an entry-frontier row, which wraps every crossing into the
     # commit room. Collecting only `title` dropped rm320 from the v13 emission the moment rm300's
     # nav-assign joined the same row: the wrap compiled into the project and silently never

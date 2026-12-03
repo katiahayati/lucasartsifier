@@ -5271,6 +5271,12 @@ def main():
     for e in uedits[len(cedits):]:
         print("  [%s] mode-ui %-10s %s" % ("ok " if e["applied"] else "SKIP",
                                            e.get("title", "?"), e.get("why", "")))
+    import whoops                     # here, not at the top: whoops imports this module
+    wedits = whoops.install(dest, titles_by_num)        # last -- see whoops.install
+    for e in wedits:
+        print("  [%s] whoops  %-10s %s" % ("ok " if e["applied"] else "SKIP",
+                                           e.get("title", "?"), e.get("why", "")))
+    uedits = uedits + wedits
     touched = sorted({e["title"] for e in edits + resedits + gedits + uedits
                       if e["applied"] and e.get("title")})
 

@@ -28,7 +28,7 @@ import re
 import extract as X
 import patcher as P
 import vocab
-from sexpr import code_finditer, skip_noncode
+from sexpr import code_finditer, depth1_else, skip_noncode
 
 LABEL = "Whoops!"
 PREFIX = "Whoops! "                 # the first eight characters of every recording's name
@@ -530,13 +530,27 @@ def _save_forms(dest, game):
 # when NOT to record: the game is already showing a death
 # --------------------------------------------------------------------------------------------
 
+def _portable(test):
+    """True when a test reads only globals, numbers and public procedures -- things that mean
+    the same from the main script as from the room it was written in."""
+    return re.sub(r"\bglobal\d+\b|\bproc\d+_\d+\b|\$[0-9a-fA-F]+|-?\b\d+\b|\b(?:and|or|not)\b"
+                  r"|==|!=|<=|>=|[<>&|+\-*/()\s]", "", test) == ""
+
+
 def _death_rooms(dest, boxes_by_title, nums):
-    """Script numbers of rooms that exist only to show a death box: the box sits in the room's
-    own start-up -- its `init`, or a script that `init` starts."""
-    out = set()
+    """`{script number: condition or None}` for rooms that show a death box as part of their own
+    start-up: the box sits in the room's `init`, or in a script that `init` starts.
+
+    The condition is the test `init` makes before starting that script, when there is one and it
+    is portable. KQ6's room 640 is two rooms in one: the gate of the Land of the Dead, which
+    the living Alexander visits, and the death cartoon, which `init` starts only
+    `(if (proc913_0 44)` -- when the "dead" flag is up. Without the condition a command given
+    at the gate in the ordinary course of play would never be recorded."""
+    out = {}
     for title, (text, boxes) in boxes_by_title.items():
         if nums.get(title) in (None, 0):
             continue
+        forms = None
         for box in boxes:
             pos = box["switch"][0]
             kind_name = _owner(text, pos)
@@ -544,11 +558,25 @@ def _death_rooms(dest, boxes_by_title, nums):
                 continue
             _kind, host = kind_name
             if _method_at(text, pos) == "init":
-                out.add(nums[title])
+                out[nums[title]] = None
                 continue
             for m in code_finditer(text, r"\(\w+\s+setScript:\s+%s\b" % re.escape(host)):
-                if _method_at(text, m.start()) == "init":
-                    out.add(nums[title])
+                if _method_at(text, m.start()) != "init":
+                    continue
+                forms = forms or _forms(text, 0, len(text))
+                cond = None
+                for anc in _ancestors(forms, m.start()):
+                    test = _if_test(text, anc)
+                    if not test:
+                        continue
+                    if _method_at(text, anc[0]) != "init":
+                        break
+                    at_else = depth1_else(text, anc[0], anc[1])
+                    then = at_else is None or m.start() < at_else
+                    if _portable(test):
+                        cond = test if then else "(not %s)" % test
+                    break
+                out[nums[title]] = cond if nums[title] not in out or out[nums[title]] is not None else None
     return out
 
 
@@ -556,10 +584,12 @@ def _guards(dest, ir, main_text, boxes_by_title, nums):
     """Conditions under which a command must not be recorded, as source expressions."""
     out = []
     room_g = X.current_room_global(ir)
-    rooms = sorted(_death_rooms(dest, boxes_by_title, nums))
+    rooms = _death_rooms(dest, boxes_by_title, nums)
     if rooms and room_g is None:
-        raise Refuse("death rooms %s and no current-room global" % rooms)
-    out += ["(== global%d %d)" % (room_g, n) for n in rooms]
+        raise Refuse("death rooms %s and no current-room global" % sorted(rooms))
+    for n in sorted(rooms):
+        here = "(== global%d %d)" % (room_g, n)
+        out.append("(and %s %s)" % (here, rooms[n]) if rooms[n] else here)
     text, boxes = boxes_by_title.get("Main", (main_text, []))
     starts = []                                            # (offset, guard) of a death script's start
     for box in boxes:                                      # a death script running out of Main
@@ -720,9 +750,14 @@ def _bitmap_spot(dialog):
     return None
 
 
-def install(dest, titles_by_num, ir):
+def install(dest, titles_by_num, ir=None):
     """Add Whoops! to the project at `dest`. -> edit rows, one per file touched; a single
-    `applied: False` row with the reason when a derivation fails (and then NOTHING is changed)."""
+    `applied: False` row with the reason when a derivation fails (and then NOTHING is changed).
+
+    ⛔ AFTER every guard and the mode chooser are in: the stamp global is the first index past
+    everything the project refers to at that moment, and a guard applied later would claim the
+    same word for its warned bits."""
+    ir = ir if ir is not None else P._IR
     nums = {t: n for n, t in titles_by_num.items()}
     paths = _sources(dest)
     try:
@@ -778,6 +813,9 @@ def install(dest, titles_by_num, ir):
             raise Refuse("the User class and a death box share a file")
         main = new.get("Main", main_text)
         main = _add_public(main) + procs_text
+        for num in sorted({int(n) for g in guards for n in re.findall(r"\bproc(\d+)_\d+\b", g)}):
+            if num and num in titles_by_num:
+                main = P._ensure_use(main, titles_by_num[num])
         if forms["objects"]:
             for cls in ("Str", "IntArray"):
                 owner = P._class_owner_title(dest, cls)
