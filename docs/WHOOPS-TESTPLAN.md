@@ -13,15 +13,20 @@ Separate folders, so nothing you have been playing is touched:
 | Leisure Suit Larry 2 | `~/sierra/patched/whoops/lsl2` | Add Game, pick the folder |
 | King's Quest IV | `~/sierra/patched/whoops/kq4` | |
 | King's Quest V (with subtitles) | `~/sierra/patched/whoops/kq5` | |
+| King's Quest V (as the store ships it) | `~/sierra/patched/whoops/kq5-store` | |
 | King's Quest VI | `~/sierra/patched/whoops/kq6` | |
 | Laura Bow 2 | `~/sierra/patched/whoops/lb2` | |
 | Gabriel Knight | `~/sierra/patched/whoops/gk1` | |
 
 From Windows: `\\wsl.localhost\Ubuntu_latest\home\hayati\sierra\patched\whoops\<game>`.
 
-Each is the full patch — guards, the guard picker and Whoops! — on a fresh copy of the game.
-**Start a new game.** Your existing saves will not load there, and saves made there will not
-load in your other copies: the main script is a different size.
+Each is the full patch on a fresh copy of the game: the guards and picker exactly as `main`
+builds them today, plus Whoops!. **Start a new game.** Your existing saves will not load there,
+and saves made there will not load in your other copies: the main script is a different size.
+
+For LSL2, KQ4 and LB2, "as `main` builds them today" is not the build you played. That has
+nothing to do with Whoops!: LB2's two act-one guard scripts (210, 280) are no longer emitted,
+KQ4 has three more guard scripts (16, 18, 305), and LSL2 differs by a few bytes in five files.
 
 ## What to try
 
