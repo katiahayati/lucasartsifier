@@ -181,7 +181,18 @@ In every game one save file held every recording; Return on the box presses Whoo
 - Stale recording (LSL2): save by hand, record again, restore the hand save, die. The box was
   the stock three buttons.
 - Cost (LSL2): 20 walk clicks took 0.08 s longer than 20 mouse moves, with 31 saves in the
-  folder. About 4 ms a recording.
+  folder. About 4 ms a recording. On GK1 and KQ6 one engine save was too quick to time through
+  the debugger (under its 20 ms tick); their save files are 41 KB and 31 KB.
+
+**What it changes in the emitted patches** (bytes, each Whoops! build against `main`'s own
+build of the same game): every guard file is identical. The main script grows by 424 to 870
+bytes; KQ6's death room script by 130; and each patch gains the `User` script and its
+death-box scripts (LB2 99; GK1 770; KQ6 84, 690, 820).
+
+**The frozen emission check.** `tools/measure_emitted_bytes.py` has its own copy of the build
+order, and it is the one the emission manifest hashes; until the pass was added there the
+check reported nothing to bless. With it in, the check is red on this branch until the user
+blesses the new emission (`tools/bless_emission.py --write`).
 
 **Not covered by a hook.** A command given inside a modal window that runs its own event loop
 (the inventory window in the point-and-click games) does not pass through `User`, so it is
