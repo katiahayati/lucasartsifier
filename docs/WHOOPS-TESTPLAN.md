@@ -44,6 +44,26 @@ KQ4 has three more guard scripts (16, 18, 305), and LSL2 differs by a few bytes 
 
 Row 9 is the one nobody has checked at all.
 
+## A quick death in each game
+
+Open ScummVM's debugger (Ctrl+Alt+D), type the commands, then `go` to return to the game.
+
+| Game | Debugger | Then, in the game | Checked on the rig |
+|---|---|---|---|
+| LSL2 | `room 38` | Type `jump ship` (lifeboat deck) | yes |
+| KQ4 | `room 11` | Click the ground at the far right. Rosella starts hidden behind the middle tree; a tree grabs her as she passes | yes |
+| KQ5 | `room 2` | Let Cedric finish his warning, then walk-click on the snake, upper right | the death yes; the clean rerun clicked while Cedric was talking and nothing happened |
+| KQ6 | `room 460` | Click the Hand on the spider web, bottom left | no: read from the script only |
+| LB2 | walk somewhere, then `vv g 145 1` and `room 99` | Nothing: that is the death screen | yes (forced) |
+| GK1 | walk somewhere, then `room 770` | Nothing: that is the death screen | yes (forced) |
+
+LB2 and GK1 are forced because no death in either is one teleport and one action away. With a
+forced death Whoops! puts you back just before the walk you did before opening the debugger.
+
+Two unforced ones read from the scripts and never run: LB2 `room 650`, Hand on the mousetrap;
+GK1 `vv g 123 5` then `room 260`, where the museum snake drops on Gabriel and kills him within
+seconds unless you do the right thing.
+
 ## Things to look at and tell me
 
 - **GK1's button.** The game's three are painted stone; ours is a plain white-framed text
